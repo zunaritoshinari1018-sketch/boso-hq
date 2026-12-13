@@ -84,7 +84,7 @@ function render() {
   $("#meta").textContent = `最終作業 ${new Date(d.generated_at).toLocaleString("ja-JP")}｜次回 ${next.toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}ごろ｜${d.account}`;
   $("#tabs").innerHTML = SECTIONS.map(([id, t]) => `<a href="#${id}">${t}</a>`).join("");
   const dayTxt = d.day ? `DAY ${d.day}<small style="font-size:.5em;display:block">/ ${g.days}</small>` : "STANDBY";
-  const miss = Object.entries({ threads: "Threadsの数字", line: "LINEの人数", gemini: "AIの下書き", site_pass: "司令室の合言葉" }).filter(([key]) => !d.setup?.[key]).map(([, v]) => v);
+  const miss = Object.entries({ threads: "Threadsの数字", line: "LINEの人数", ai: "AIの下書き", site_pass: "司令室の合言葉" }).filter(([key]) => !d.setup?.[key]).map(([, v]) => v);
   const done = store.get("boso_done_" + d.date, {});
   const tasks = store.get("boso_tasks_" + d.date, {});
 
