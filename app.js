@@ -188,7 +188,7 @@ function nums() {
 
 function more() {
   const d = D, s = d.setup || {}, p = d.pdca || {};
-  const next = new Date(); next.setHours(6, 17, 0, 0); if (next < new Date()) next.setDate(next.getDate() + 1);
+  const next = new Date(); next.setHours(9, 17, 0, 0); if (next < new Date()) next.setDate(next.getDate() + 1);
   const st = (ok, t, ng) => `<div><span>${t}</span><span class="${ok ? "ok" : "ng"}">${ok ? "OK" : ng}</span></div>`;
   return `
   <section class="box"><h2>LINE</h2>
