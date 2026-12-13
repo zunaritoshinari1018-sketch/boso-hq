@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>BOSO-01 司令室</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=M+PLUS+1p:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="grid-bg" aria-hidden="true"></div>
+
+<section id="gate">
+  <div class="reactor big" aria-hidden="true"><i></i><i></i><i></i><b>B-01</b></div>
+  <h1>BOSO-01 <span>司令室</span></h1>
+  <p class="sub">AI社員の作業データは暗号化されています。合言葉を入れてください。</p>
+  <form id="gateForm">
+    <label for="pass" class="lbl">ACCESS KEY</label>
+    <input id="pass" type="password" autocomplete="current-password" required>
+    <label class="chk"><input id="remember" type="checkbox"> この端末で覚える</label>
+    <button type="submit">起動する</button>
+    <p id="gateMsg" role="status"></p>
+  </form>
+</section>
+
+<div id="app" hidden>
+  <header class="top">
+    <div class="brand"><span class="dot"></span>BOSO-01 <small>AI社員｜ぼそ担当</small></div>
+    <div class="meta" id="meta"></div>
+    <button id="lock" class="ghost" type="button">ロック</button>
+    <nav class="scroll tabs" id="tabs" aria-label="セクション"></nav>
+  </header>
+  <main id="main"></main>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
