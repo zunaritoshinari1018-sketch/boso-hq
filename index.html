@@ -5,20 +5,21 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#03080f">
-<title>BOSO-01 司令室</title>
+<title>ぼそ｜Threads運用サポート</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=M+PLUS+1p:wght@400;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=mxmvbr0s">
+<link rel="stylesheet" href="style.css?v=mxmvuoce">
 </head>
 <body>
 
 <section id="gate">
-  <div class="reactor" aria-hidden="true"><i></i><i></i><i></i><b>B-01</b></div>
-  <h1>BOSO-01 <span>司令室</span></h1>
+  <div class="reactor" aria-hidden="true"><i></i><i></i><i></i><b>AI</b></div>
+  <h1>Threads運用サポート</h1>
+  <p class="sub">ぼそのアカウント運用を、AI社員が毎朝手伝います</p>
   <form id="gateForm">
-    <label for="pass" class="lbl">合言葉</label>
+    <label for="pass" class="lbl">パスワード</label>
     <input id="pass" type="password" autocomplete="current-password" required>
-    <label class="chk"><input id="remember" type="checkbox" checked> この端末で覚える</label>
+    <label class="chk"><input id="remember" type="checkbox" checked> このパソコンで覚える</label>
     <button type="submit" class="main">ひらく</button>
     <p id="gateMsg" role="status"></p>
   </form>
@@ -26,19 +27,19 @@
 
 <div id="app" hidden>
   <aside class="side">
-    <div class="brand"><span class="dot" aria-hidden="true"></span>BOSO-01<small>AI社員｜ぼそ担当</small></div>
+    <div class="brand"><span class="dot" aria-hidden="true"></span>Threads運用サポート<small>ぼそ（@boso_ai_note）</small></div>
     <div id="day" class="daychip"></div>
-    <nav id="nav" class="nav" aria-label="画面"></nav>
+    <nav id="nav" class="nav" aria-label="メニュー"></nav>
     <div class="sidefoot">
+      <a class="btnlink" href="https://www.threads.com/@boso_ai_note" target="_blank" rel="noopener">ぼそのThreadsを開く ↗</a>
       <p id="runinfo" class="small"></p>
-      <a class="small" href="https://www.threads.com/@boso_ai_note" target="_blank" rel="noopener">ぼそのThreadsを開く ↗</a>
-      <button id="lock" class="ghost" type="button">ロックする</button>
+      <button id="lock" class="ghost" type="button">ログアウト</button>
     </div>
   </aside>
   <main id="main"></main>
 </div>
 
 <div id="toast" role="status" aria-live="polite"></div>
-<script src="app.js?v=mxmvbr0s"></script>
+<script src="app.js?v=mxmvuoce"></script>
 </body>
 </html>

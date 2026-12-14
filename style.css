@@ -18,8 +18,8 @@ kbd{font:12px ui-monospace,Menlo,monospace;padding:1px 6px;border-radius:5px;bor
 
 /* 入口 */
 #gate{min-height:100vh;display:grid;place-content:center;justify-items:center;gap:16px;padding:24px;text-align:center}
-#gate h1{font-family:Orbitron,sans-serif;font-size:40px;color:var(--cy2);text-shadow:0 0 18px rgba(57,225,255,.5)}
-#gate h1 span{font-family:"M PLUS 1p",sans-serif;color:var(--ink)}
+#gate h1{font-size:32px;color:var(--cy2);text-shadow:0 0 18px rgba(57,225,255,.45)}
+.sub{margin:-6px 0 4px;color:var(--sub)}
 #gateForm{display:grid;gap:10px;width:340px;max-width:88vw;text-align:left}
 #gateForm input[type=password]{min-height:48px;padding:10px 14px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.4);color:var(--ink);font-size:17px}
 #gateForm button{min-height:48px;font-size:16px}
@@ -36,21 +36,21 @@ kbd{font:12px ui-monospace,Menlo,monospace;padding:1px 6px;border-radius:5px;bor
 /* 左のメニュー */
 #app{display:grid;grid-template-columns:var(--side) minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:16px;padding:22px 16px;border-right:1px solid var(--line);background:rgba(3,8,15,.6)}
-.brand{font-family:Orbitron,sans-serif;font-weight:700;font-size:18px;color:var(--cy2);display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px}
+.brand{font-weight:700;font-size:16px;color:var(--cy2);display:grid;grid-template-columns:auto 1fr;align-items:center;column-gap:8px}
 .brand small{grid-column:2;font-family:"M PLUS 1p",sans-serif;font-weight:400;font-size:12px;color:var(--sub)}
 .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);box-shadow:0 0 10px var(--ok);animation:blink 1.6s infinite}
 @keyframes blink{50%{opacity:.35}}
-.daychip{align-self:flex-start;font-family:Orbitron,sans-serif;font-size:13px;color:#02121c;background:var(--cy);padding:4px 12px;border-radius:999px;font-weight:700}
+.daychip{align-self:flex-start;font-size:13px;color:#02121c;background:var(--cy);padding:4px 12px;border-radius:999px;font-weight:700}
 .nav{display:grid;gap:4px}
 .nav button{display:flex;align-items:center;gap:10px;justify-content:flex-start;width:100%;min-height:44px;border:1px solid transparent;background:transparent;color:var(--sub);font-size:15px;text-align:left;padding:8px 12px}
 .nav button:hover{background:rgba(57,225,255,.08);color:var(--ink)}
 .nav button.cur{background:rgba(57,225,255,.14);border-color:var(--line);color:var(--cy2)}
 .nav button .ic{width:20px;text-align:center}
-.nav button kbd{margin-left:auto}
 .nav button .badge{margin-left:auto;font-size:11px;background:var(--cy);color:#02121c;border-radius:999px;padding:0 8px}
-.nav button .badge+kbd{margin-left:6px}
 .sidefoot{margin-top:auto;display:grid;gap:10px}
 .sidefoot p{margin:0}
+.btnlink{display:block;text-align:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;text-decoration:none;font-size:13.5px;font-weight:700}
+.btnlink:hover{border-color:var(--cy);background:rgba(57,225,255,.08)}
 
 main{padding:28px 32px 48px;max-width:1360px;width:100%}
 .pagehead{display:flex;align-items:baseline;gap:14px;margin-bottom:18px;flex-wrap:wrap}
@@ -66,7 +66,7 @@ main{padding:28px 32px 48px;max-width:1360px;width:100%}
 .stack{display:grid;gap:16px;align-content:start}
 
 /* 今日 */
-.today{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:20px;align-items:start}
+.today{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
 .today .rail{position:sticky;top:28px}
 .meters{display:grid;gap:12px}
 .meter .row1{display:flex;justify-content:space-between;align-items:baseline;font-size:13px}
@@ -82,14 +82,20 @@ main{padding:28px 32px 48px;max-width:1360px;width:100%}
 .post .when b{font-size:20px;color:var(--cy2)}
 .post .when .st{margin-left:auto}
 .st.ok{color:var(--ok)}
-.part{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:18px;align-items:start}
+.part{display:grid;gap:6px}
 .part+.part{border-top:1px dashed var(--line);padding-top:14px}
-.part .lab{grid-column:1/-1;font-size:12px;color:var(--sub);margin-bottom:-8px}
+.part .lab{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--sub)}
+.part .lab .mini{margin-left:auto}
+button.mini{min-height:30px;padding:2px 12px;font-size:12.5px;border-color:var(--line);background:transparent;color:var(--sub)}
+button.mini:hover{color:var(--ink);border-color:var(--cy)}
 .text{white-space:pre-wrap;font-size:15.5px;line-height:1.85;margin:0}
-.acts{display:grid;gap:8px;position:sticky;top:20px}
-.acts .hint{font-size:11.5px;color:var(--sub);line-height:1.5}
-.postfoot{display:flex;gap:10px;align-items:center;border-top:1px solid var(--line);padding-top:12px}
-.postfoot .small{flex:1}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px}
+.steps button{min-height:46px;font-size:14.5px;display:flex;align-items:center;justify-content:center;gap:8px}
+.steps button .no{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:rgba(2,18,28,.25);font-size:12px}
+.steps button.ghost .no{background:rgba(57,225,255,.12)}
+.steps button.donebtn{border-color:var(--ok);color:var(--ok);background:rgba(93,255,177,.08)}
+.steps button.donebtn.on{background:var(--ok);color:#02121c}
+.howto{margin:0;font-size:12.5px;color:var(--sub)}
 
 /* チェックリスト */
 .tasks label{display:flex;gap:12px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer}
@@ -146,11 +152,11 @@ details.more>summary{cursor:pointer;color:var(--cy2);font-size:13.5px}
 #toast.show{opacity:1;transform:none}
 
 /* 画面が狭いとき（ノートの半分表示・スマホ） */
-@media (max-width:1180px){.today{grid-template-columns:1fr}.today .rail{position:static;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:16px}.part{grid-template-columns:1fr}.acts{position:static;grid-template-columns:1fr 1fr}.grid3{grid-template-columns:1fr 1fr}}
+@media (max-width:1180px){.today{grid-template-columns:1fr}.today .rail{position:static;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{grid-template-columns:1fr 1fr}}
 @media (max-width:900px){
   #app{grid-template-columns:1fr}
   .side{position:sticky;z-index:5;height:auto;flex-direction:row;flex-wrap:wrap;align-items:center;padding:10px 14px;border-right:0;border-bottom:1px solid var(--line);background:rgba(3,8,15,.92);backdrop-filter:blur(8px)}
-  .brand small,.sidefoot,.nav kbd{display:none}
+  .brand small,.sidefoot{display:none}
   .nav{grid-auto-flow:column;flex-basis:100%;overflow-x:auto}
   .nav button{min-height:38px;font-size:13px}
   main{padding:16px}
