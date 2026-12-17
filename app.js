@@ -54,6 +54,8 @@ function tidy(s) {
       if (CTA.test(lines[i])) { if (AFTER.test((lines[i + 1] || "").trim())) i++; continue; }
       out.push(lines[i]);
     }
+    // 案内をはずすと「▼参加はこちら」のような指さしの行が残るので、その行もはずす
+    while (out.length && (!out[out.length - 1].trim() || /^(▼|↓|👇)|(はこちら|こちら|↓+|👇)$/.test(out[out.length - 1].trim()))) out.pop();
     lines = out;
   }
   return lines.join("\n").replace(/\n{3,}/g, "\n\n").trim();
@@ -69,18 +71,14 @@ async function copy(text) {
     document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
   }
 }
-// Threadsの投稿画面を、1つ目の本文が入った状態で新しいタブに開く（投稿ボタンは自分で押す）
+// Threadsの投稿画面を、本文が入った状態で新しいタブに開く（予約・投稿のボタンは自分で押す）
 const intent = text => "https://www.threads.com/intent/post?text=" + encodeURIComponent(text);
 
 // ---------- 画面 ----------
-const VIEWS = [["today", "◉", "今日の投稿"], ["stock", "☰", "下書き一覧"], ["nums", "▲", "数字"], ["more", "⚙", "設定"]];
-let view = "today", filter = "all", sel = null, done = {}, tasks = {};
-const picks = () => new Set(D.recommend?.picks || []);
+const VIEWS = [["today", "◉", "今日の予約"], ["otehon", "✎", "お手本を渡す"], ["nums", "▲", "数字"], ["more", "⚙", "設定"]];
+let view = "today", sel = null, done = {}, tasks = {};
 const kindName = p => p.kind === "list" ? "LINE登録向け" : "フォロワー増加向け";
-const stockRows = () => {
-  const pk = picks();
-  return D.posts.filter(p => !pk.has(p.no)).filter(p => filter === "all" || (filter === "list" && p.kind === "list") || (filter === "grow" && p.kind === "grow") || (filter === "todo" && !done[p.no]));
-};
+const nextTodo = after => { const ps = D.posts, i = ps.findIndex(p => p.no === after); return [...ps.slice(i + 1), ...ps.slice(0, i + 1)].find(p => !done[p.no])?.no ?? null; };
 const hm = d => d.toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
 function start() {
@@ -94,8 +92,8 @@ function start() {
   go(location.hash.slice(1) || "today", true);
 }
 function nav() {
-  const left = D.posts.filter(p => picks().has(p.no) && !done[p.no]).length;
-  $("#nav").innerHTML = VIEWS.map(([id, ic, t]) => `<button type="button" data-v="${id}" class="${view === id ? "cur" : ""}" aria-current="${view === id ? "page" : "false"}"><span class="ic" aria-hidden="true">${ic}</span>${t}${id === "today" && left ? `<span class="badge" title="まだ投稿していない本数">${left}</span>` : ""}</button>`).join("");
+  const left = D.posts.filter(p => !done[p.no]).length;
+  $("#nav").innerHTML = VIEWS.map(([id, ic, t]) => `<button type="button" data-v="${id}" class="${view === id ? "cur" : ""}" aria-current="${view === id ? "page" : "false"}"><span class="ic" aria-hidden="true">${ic}</span>${t}${id === "today" && left ? `<span class="badge" title="まだ予約していない本数">${left}</span>` : ""}</button>`).join("");
   $$("#nav button").forEach(b => b.addEventListener("click", () => go(b.dataset.v)));
 }
 function go(v, fromHash) {
@@ -104,24 +102,30 @@ function go(v, fromHash) {
   if (!fromHash) history.replaceState(null, "", "#" + v);
   draw(); scrollTo(0, 0);
 }
-function draw() { nav(); $("#main").innerHTML = ({ today, stock, nums, more })[view](); wire(); }
+function draw() { nav(); $("#main").innerHTML = ({ today, otehon, nums, more })[view](); wire(); }
 
 const meter = (label, v, goal) => `<div class="meter"><div class="row1"><span>${label}</span><span><b>${fmt(v ?? 0)}</b> / ${fmt(goal)}人</span></div><div class="bar"><i style="width:${Math.min(100, (v || 0) / goal * 100)}%"></i></div></div>`;
 
-// 投稿1本ぶん：上に「使う順のボタン」、下に本文
-function postCard(p, head) {
-  const ps = parts(p), two = ps.length > 1;
-  return `<article class="post ${done[p.no] ? "done" : ""}">
-    ${head}
+// 予約1本ぶん：上に時刻と「使う順のボタン」、下に本文
+function postCard(p) {
+  const text = parts(p).join("\n\n"), n = len(text), on = !!done[p.no];
+  return `<article class="post ${on ? "done" : ""}">
+    <div class="when"><b class="bigtime">${esc(p.time || "")}</b><span>に予約</span><span class="k ${p.kind === "list" ? "ls" : ""}">${kindName(p)}</span><span class="st ${on ? "ok" : ""}">${on ? "✓ 予約済み" : `${p.no} / ${D.posts.length}本目`}</span></div>
     <div class="steps">
       <button type="button" class="main" data-open="${p.no}"><span class="no">1</span>Threadsで開く</button>
-      ${two ? `<button type="button" data-copy="${p.no}-1"><span class="no">2</span>2つ目をコピー</button>` : ""}
-      <button type="button" class="donebtn ${done[p.no] ? "on" : ""}" data-done="${p.no}"><span class="no">${two ? 3 : 2}</span>${done[p.no] ? "投稿済み（取り消す）" : "投稿した"}</button>
+      <button type="button" class="donebtn ${on ? "on" : ""}" data-done="${p.no}"><span class="no">2</span>${on ? "予約済み（取り消す）" : "予約した → 次へ"}</button>
     </div>
-    <p class="howto">${two ? "「Threadsで開く」で1つ目が入った投稿画面が開きます。「スレッドに追加」を押して2つ目を貼り付けてから投稿してください。" : "「Threadsで開く」で本文が入った投稿画面が開きます。内容を確かめてから投稿してください。"}</p>
-    ${ps.map((s, i) => `<div class="part">
-      <span class="lab">${two ? (i === 0 ? "1つ目" : "2つ目（スレッドに追加して貼る）") : "本文"}・${len(s)}字<button type="button" class="mini" data-copy="${p.no}-${i}">コピー</button></span>
-      <p class="text">${esc(s)}</p></div>`).join("")}
+    <ol class="howto">
+      <li>「Threadsで開く」で本文が入った投稿画面が開きます（本文はコピーもされるので、入っていなければ貼り付け）</li>
+      <li>右上の「…」→「日時を指定」で <b>${esc(p.time || "")}</b> を選び、「予約」を押す</li>
+      ${p.tag ? `<li>投稿画面の「トピックを追加」に「${esc(p.tag)}」を入れると、検索で見つかりやすくなります<button type="button" class="mini" data-tag="${p.no}">トピックをコピー</button></li>` : ""}
+    </ol>
+    ${(p.flags || []).map(x => `<p class="note">⚠ ${esc(x)}</p>`).join("")}
+    <div class="part">
+      <span class="lab">本文・${n}字${n > 500 ? "（500字をこえています）" : ""}<button type="button" class="mini" data-copy="${p.no}">本文をコピー</button></span>
+      <p class="text">${esc(text)}</p>
+    </div>
+    <p class="small" style="margin:0">${p.type && /お手本/.test(p.type) ? `まねた形：${esc(p.type.replace(/^(渡した)?お手本 ?/, ""))}　` : ""}${p.why && !/DM/.test(p.why) ? `ねらい：${esc(p.why)}` : ""}</p>
   </article>`;
 }
 
@@ -137,19 +141,24 @@ function review(p) {
 }
 
 function today() {
-  const d = D, k = d.kpi || {}, g = d.goals, pk = d.posts.filter(p => picks().has(p.no));
-  const left = pk.filter(p => !done[p.no]).length;
+  const d = D, k = d.kpi || {}, g = d.goals, ps = d.posts;
+  const left = ps.filter(p => !done[p.no]).length;
+  if (!ps.some(p => p.no === sel)) sel = ps.find(p => !done[p.no])?.no ?? ps[0]?.no ?? null;
+  const p = ps.find(x => x.no === sel);
   const list = [...(d.pdca?.human_tasks || []), `ほかの人の投稿に、自分の言葉で返信する（${d.recommend?.replies ?? 0}件）`, "自分の投稿についた返信に、すべて返す"];
   const missing = ["threads", "line"].filter(x => !d.setup?.[x]).length;
   return `
-  <div class="pagehead"><h1>今日の投稿 ${pk.length}本</h1><span class="small">${pk.length ? (left ? `あと${left}本` : "今日の分はすべて投稿しました") : ""}</span></div>
-  <div class="today">
-    <div class="stack">
-      ${pk.map(p => postCard(p, `<div class="when"><span>投稿する時間の目安</span><b>${esc(p.time || "")}</b><span class="st ${done[p.no] ? "ok" : ""}">${done[p.no] ? "✓ 投稿済み" : ""}</span></div>`)).join("") || `<div class="box small">今日のおすすめはありません。「下書き一覧」から選んでください。</div>`}
-      <p class="small">もっと投稿したい日は、左の「下書き一覧」から選べます。</p>
+  <div class="pagehead"><h1>今日の予約 ${ps.length}本</h1><span class="small">${ps.length ? `${esc(ps[0].time)}〜${esc(ps.at(-1).time)}　${left ? `あと${left}本` : "今日の分はすべて予約しました"}` : ""}</span></div>
+  ${ps.length ? `<div class="prog" role="progressbar" aria-label="予約した本数" aria-valuemin="0" aria-valuemax="${ps.length}" aria-valuenow="${ps.length - left}"><i style="width:${(ps.length - left) / ps.length * 100}%"></i></div>` : ""}
+  <div class="sched">
+    <div class="listcol">
+      <div class="list" role="listbox" aria-label="今日の予約">
+        ${ps.map(r => `<button type="button" role="option" aria-selected="${r.no === sel}" class="item slot ${r.no === sel ? "sel" : ""} ${done[r.no] ? "done" : ""}" data-sel="${r.no}"><span class="tm">${esc(r.time)}</span><span class="head">${esc(parts(r)[0] || "")}</span><span class="ck" aria-label="${done[r.no] ? "予約済み" : "まだ"}">${done[r.no] ? "✓" : ""}</span></button>`).join("") || `<p class="small">今日の下書きはまだありません。</p>`}
+      </div>
     </div>
+    ${p ? postCard(p) : `<div class="box small">今日の下書きはまだありません。毎朝9時すぎに届きます。</div>`}
     <div class="rail stack">
-      <section class="box"><h2>AI社員から</h2><p class="say">${esc(d.pdca?.message || "おはようございます。今日の投稿を用意しました。")}</p></section>
+      <section class="box"><h2>AI社員から</h2><p class="say">${esc(d.pdca?.message || "おはようございます。今日の予約分を用意しました。")}</p></section>
       <section class="box tasks"><h2>今日やること<span class="n">${list.filter((_, i) => tasks[i]).length}/${list.length}</span></h2>
         ${list.map((t, i) => `<label><input type="checkbox" data-task="${i}" ${tasks[i] ? "checked" : ""}><span>${esc(t)}</span></label>`).join("")}
       </section>
@@ -162,20 +171,33 @@ function today() {
   </div>`;
 }
 
-function stock() {
-  const rows = stockRows(), total = D.posts.length - picks().size;
-  if (!rows.some(p => p.no === sel)) sel = rows[0]?.no ?? null;
-  const p = D.posts.find(x => x.no === sel);
+// 伸びている投稿を見つけたら、ここからAI社員に渡す（非公開のGitHubリポジトリに1本ずつファイルを足す）
+function otehon() {
+  const d = D, oh = d.otehon || [];
   return `
-  <div class="pagehead"><h1>下書き一覧</h1><span class="small">今日のおすすめ以外の下書き ${total}本。ネタに困った日や、もっと投稿したい日に使います。</span></div>
-  <div class="stock">
-    <div class="listcol">
-      <div class="chips" role="group" aria-label="絞り込み">${[["all", "すべて"], ["list", "LINE登録向け"], ["grow", "フォロワー増加向け"], ["todo", "まだ投稿していない"]].map(([v, t]) => `<button type="button" data-f="${v}" class="${filter === v ? "on" : ""}" aria-pressed="${filter === v}">${t}</button>`).join("")}</div>
-      <div class="list" role="listbox" aria-label="下書き">
-        ${rows.map(r => `<button type="button" role="option" aria-selected="${r.no === sel}" class="item ${r.no === sel ? "sel" : ""} ${done[r.no] ? "done" : ""}" data-sel="${r.no}"><span class="k ${r.kind === "list" ? "ls" : ""}">${r.kind === "list" ? "LINE" : "フォロワー"}</span><span class="head">${esc(parts(r)[0] || "")}</span></button>`).join("") || `<p class="small">あてはまる下書きはありません。</p>`}
-      </div>
-    </div>
-    ${p ? postCard(p, `<div class="meta"><span class="k ${p.kind === "list" ? "ls" : ""}">${kindName(p)}</span>${p.why && !/DM/.test(p.why) ? `<span>ねらい：${esc(p.why)}</span>` : ""}<span class="st ok" style="margin-left:auto">${done[p.no] ? "✓ 投稿済み" : ""}</span></div>${(p.flags || []).map(x => `<p class="note">⚠ ${esc(x)}</p>`).join("")}`) : `<div class="box small">左の一覧から選んでください。</div>`}
+  <div class="pagehead"><h1>お手本を渡す</h1><span class="small">Threadsで伸びている投稿を見つけたら、ここに貼ってAI社員に渡してください。次の朝から、その形をまねた下書きが入ります。</span></div>
+  <div class="grid2">
+    <section class="box"><h2>伸びている投稿を貼る</h2>
+      <form id="ohForm" class="form">
+        <label for="ohText" class="lbl">投稿の本文（そのまま貼り付け）</label>
+        <textarea id="ohText" rows="12" required placeholder="ここに投稿の本文を貼ります"></textarea>
+        <div class="row2">
+          <span><label for="ohLikes" class="lbl">いいねの数（わかれば）</label><input id="ohLikes" inputmode="numeric" placeholder="例：1200"></span>
+          <span><label for="ohWho" class="lbl">だれの投稿か（わかれば）</label><input id="ohWho" placeholder="例：@xxxx"></span>
+        </div>
+        <button type="submit" class="main">${d.inbox ? "AI社員に渡す（GitHubが開きます）" : "AI社員に渡す"}</button>
+        <ol class="howto">
+          <li>押すと、GitHub（AI社員の置き場所・非公開）が新しいタブで開きます。ログインしているブラウザで使ってください</li>
+          <li>開いた画面の緑の「Commit changes...」を押し、出てきた画面でもう一度「Commit changes」を押せば完了です</li>
+          <li>文章はそのまま使いません。行の数・1行の長さ・記号・書き出しと終わり方の形だけをまねて、中身はぼその実話に入れ替えます</li>
+        </ol>
+      </form>
+    </section>
+    <section class="box"><h2>いま使っているお手本 ${oh.length}本<span class="n">いいねが多い順</span></h2>
+      ${oh.length ? `<ul class="clean ohlist">${[...oh].sort((a, b) => (b.mine - a.mine) || (b.likes - a.likes)).map(o => `<li><span class="k ${o.mine ? "ls" : ""}">${o.mine ? "あなたが渡した" : "リサーチ"}</span> ${esc(o.who || "")}${o.likes ? `・いいね${fmt(o.likes)}` : ""}<br><span class="small">${esc(o.head)}…</span></li>`).join("")}</ul>` : `<p class="small">まだありません。</p>`}
+      <p class="small" style="margin:10px 0 0">あなたが渡したお手本は、25本のうち3本に2本の割合で優先して使います。同じ形は1日2回までにしています（同じ形ばかりだとコピペに見えるため）。</p>
+      ${(d.seo || []).length ? `<details class="more" style="margin-top:10px"><summary>今日、投稿に入れている検索の言葉</summary><p class="small" style="margin:6px 0 0">${d.seo.map(esc).join("／")}</p></details>` : ""}
+    </section>
   </div>`;
 }
 
@@ -229,7 +251,7 @@ function more() {
       <section class="box"><h2>つながっているもの</h2><div class="status">
         ${st(s.ai, "AI（下書き作り）", "今日は使えませんでした")}${st(s.threads, "Threadsの数字", "まだ（はじめに.md の②）")}${st(s.line, "LINEの登録人数", "まだ（はじめに.md の③）")}</div></section>
       <section class="box"><h2>キーボードでも操作できます</h2><ul class="clean small">
-        <li>下書き一覧で ↑ ↓：下書きを選ぶ</li><li>O：Threadsで開く／C：コピー（Shift+Cで2つ目）／D：投稿した</li></ul></section>
+        <li>今日の予約で ↑ ↓：投稿を選ぶ</li><li>O：コピーしてThreadsで開く／C：本文をコピー／T：トピックをコピー／D：予約した → 次へ</li></ul></section>
     </div>
     <div class="stack">
       <section class="box"><h2>今日の作戦</h2>
@@ -246,46 +268,60 @@ function more() {
 }
 
 // ---------- 操作 ----------
-async function doCopy(no, i, btn) {
-  const text = parts(D.posts.find(p => p.no === no))[i];
-  if (!text) { toast("この投稿は1つだけです"); return; }
-  await copy(text);
-  toast(i === 0 ? "コピーしました" : "2つ目をコピーしました");
+const bodyOf = no => parts(D.posts.find(p => p.no === no)).join("\n\n");
+async function doCopy(no, btn) {
+  await copy(bodyOf(no)); toast("本文をコピーしました");
   if (btn) { const t = btn.innerHTML; btn.textContent = "✓ コピーしました"; setTimeout(() => { btn.innerHTML = t; }, 1500); }
 }
+async function doTag(no) { const p = D.posts.find(x => x.no === no); if (!p?.tag) return; await copy(p.tag); toast(`トピック「${p.tag}」をコピーしました`); }
 function doOpen(no) {
-  const p = D.posts.find(x => x.no === no), ps = parts(p);
-  copy(ps[0]);
-  window.open(intent(ps[0]), "_blank", "noopener");
-  toast(ps.length > 1 ? "Threadsを開きました。次は「2つ目をコピー」です" : "Threadsを開きました。内容を確かめて投稿してください");
+  const text = bodyOf(no), p = D.posts.find(x => x.no === no);
+  copy(text);
+  window.open(intent(text), "_blank", "noopener");
+  toast(`開きました。「…」→「日時を指定」で ${p.time} を選んでください`);
 }
 function doDone(no) {
   done[no] = !done[no]; store.set("boso_done_" + D.date, done);
-  draw(); if (done[no]) toast("おつかれさまです。返信が来たら返しましょう");
+  if (done[no]) { const nx = nextTodo(no); if (nx != null) sel = nx; }
+  draw();
+  if (done[no]) { const nx = D.posts.find(p => p.no === sel); toast(nx && !done[nx.no] ? `予約しました。次は ${nx.time} の投稿です` : "今日の分はすべて予約しました。おつかれさまです"); $(`[data-sel="${sel}"]`)?.scrollIntoView({ block: "nearest" }); }
+}
+function sendOtehon(e) {
+  e.preventDefault();
+  const text = $("#ohText").value.trim(), likes = $("#ohLikes").value.replace(/[^\d]/g, ""), who = $("#ohWho").value.trim();
+  if ([...text].length < 15) { toast("本文を貼り付けてください"); return; }
+  if (!D.inbox) { toast("まだ準備中です。明日の朝の更新後に使えます"); return; }
+  const now = new Date(), stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, "0")}${String(now.getDate()).padStart(2, "0")}-${String(now.getHours()).padStart(2, "0")}${String(now.getMinutes()).padStart(2, "0")}${String(now.getSeconds()).padStart(2, "0")}`;
+  const body = `いいね: ${likes || "不明"}\nアカウント: ${who || "不明"}\n渡した日: ${stamp.slice(0, 8)}\n---\n${text}\n`;
+  const url = `${D.inbox}?filename=${encodeURIComponent(`knowledge/otehon/${stamp}.md`)}&value=${encodeURIComponent(body)}`;
+  if (url.length > 8000) { toast("長すぎます。500字以内の投稿を1本ずつ渡してください"); return; }
+  window.open(url, "_blank", "noopener");
+  $("#ohText").value = ""; $("#ohLikes").value = ""; $("#ohWho").value = "";
+  toast("GitHubを開きました。「Commit changes」を2回押せば渡せます");
 }
 function wire() {
-  $$("[data-copy]").forEach(b => b.addEventListener("click", () => { const [no, i] = b.dataset.copy.split("-").map(Number); doCopy(no, i, b); }));
+  $$("[data-copy]").forEach(b => b.addEventListener("click", () => doCopy(+b.dataset.copy, b)));
+  $$("[data-tag]").forEach(b => b.addEventListener("click", () => doTag(+b.dataset.tag)));
   $$("[data-open]").forEach(b => b.addEventListener("click", () => doOpen(+b.dataset.open)));
   $$("[data-done]").forEach(b => b.addEventListener("click", () => doDone(+b.dataset.done)));
   $$("[data-task]").forEach(c => c.addEventListener("change", () => { tasks[c.dataset.task] = c.checked; store.set("boso_tasks_" + D.date, tasks); draw(); }));
-  $$("[data-f]").forEach(b => b.addEventListener("click", () => { filter = b.dataset.f; draw(); }));
   $$("[data-sel]").forEach(b => b.addEventListener("click", () => { sel = +b.dataset.sel; draw(); $(`[data-sel="${sel}"]`)?.focus(); }));
+  $("#ohForm")?.addEventListener("submit", sendOtehon);
   $("#lineOn")?.addEventListener("change", e => { store.set("boso_line_on", e.target.checked); toast(e.target.checked ? "LINEへの案内を入れます" : "LINEへの案内をはずします"); });
 }
 function keys(e) {
-  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(document.activeElement?.tagName)) return;
-  const target = view === "stock" ? sel : view === "today" ? (D.posts.find(p => picks().has(p.no) && !done[p.no])?.no ?? D.recommend?.picks?.[0]) : null;
-  if (view === "stock" && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-    const rows = stockRows(), i = rows.findIndex(r => r.no === sel), d = e.key === "ArrowDown" ? 1 : -1;
-    const nx = rows[Math.max(0, Math.min(rows.length - 1, i + d))]; if (!nx) return;
+  if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || view !== "today" || sel == null) return;
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const ps = D.posts, i = ps.findIndex(r => r.no === sel), nx = ps[Math.max(0, Math.min(ps.length - 1, i + (e.key === "ArrowDown" ? 1 : -1)))];
+    if (!nx) return;
     e.preventDefault(); sel = nx.no; draw(); const el = $(`[data-sel="${sel}"]`); el?.focus(); el?.scrollIntoView({ block: "nearest" });
     return;
   }
-  if (target == null) return;
   const k = e.key.toLowerCase();
-  if (k === "c") { e.preventDefault(); doCopy(target, e.shiftKey ? 1 : 0); }
-  else if (k === "o") { e.preventDefault(); doOpen(target); }
-  else if (k === "d") { e.preventDefault(); doDone(target); }
+  if (k === "c") { e.preventDefault(); doCopy(sel); }
+  else if (k === "t") { e.preventDefault(); doTag(sel); }
+  else if (k === "o") { e.preventDefault(); doOpen(sel); }
+  else if (k === "d") { e.preventDefault(); doDone(sel); }
 }
 
 load();

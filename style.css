@@ -152,6 +152,28 @@ details.more>summary{cursor:pointer;color:var(--cy2);font-size:13.5px}
 #toast.show{opacity:1;transform:none}
 
 /* 画面が狭いとき（ノートの半分表示・スマホ） */
+/* 今日の予約：左に25本の時刻、まん中に今の1本、右にAI社員から */
+.sched{display:grid;grid-template-columns:270px minmax(0,1fr) 300px;gap:18px;align-items:start}
+.sched .rail{position:sticky;top:28px}
+.sched .listcol{grid-template-rows:minmax(0,1fr)}
+.item.slot{grid-template-columns:3.4em minmax(0,1fr) 1.2em;min-height:50px;padding:8px 10px}
+.item.slot .tm{font-weight:700;color:var(--cy2);font-variant-numeric:tabular-nums}
+.item.slot .head{-webkit-line-clamp:1;font-size:13.5px}
+.item.slot .ck{color:var(--ok);font-weight:700;text-align:center}
+.prog{height:6px;border-radius:6px;background:rgba(57,225,255,.12);overflow:hidden;margin:-6px 0 18px}
+.prog i{display:block;height:100%;background:linear-gradient(90deg,var(--ok),var(--cy2));transition:width .3s}
+.post .when .bigtime{font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
+ol.howto{padding-left:1.4em;display:grid;gap:4px;line-height:1.6}
+ol.howto li .mini{margin-left:8px;vertical-align:middle}
+.form{display:grid;gap:8px}
+.form textarea,.form input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.35);color:var(--ink);font:inherit;line-height:1.7}
+.form textarea{resize:vertical;min-height:220px}
+.form .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.form .row2 span{display:grid;gap:4px}
+.form button.main{min-height:46px;margin-top:4px}
+.ohlist li{padding:6px 0;border-bottom:1px solid var(--line);list-style:none;margin-left:-1.2em}
+.ohlist li:last-child{border-bottom:0}
+@media (max-width:1320px){.sched{grid-template-columns:270px minmax(0,1fr)}.sched .rail{grid-column:1/-1;position:static;display:grid;grid-template-columns:1fr 1fr;gap:16px}}
 @media (max-width:1180px){.today{grid-template-columns:1fr}.today .rail{position:static;grid-row:1;display:grid;grid-template-columns:1fr 1fr;gap:16px}.grid3{grid-template-columns:1fr 1fr}}
 @media (max-width:900px){
   #app{grid-template-columns:1fr}
@@ -160,7 +182,7 @@ details.more>summary{cursor:pointer;color:var(--cy2);font-size:13.5px}
   .nav{grid-auto-flow:column;flex-basis:100%;overflow-x:auto}
   .nav button{min-height:38px;font-size:13px}
   main{padding:16px}
-  .stock,.grid2,.grid3,.today .rail{grid-template-columns:1fr}
+  .sched,.grid2,.grid3,.sched .rail,.form .row2{grid-template-columns:1fr}
   .listcol{position:static;max-height:none}
   .kpis{grid-template-columns:1fr 1fr}
 }
