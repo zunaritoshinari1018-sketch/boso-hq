@@ -42,16 +42,19 @@ $("#gateForm").addEventListener("submit", e => { e.preventDefault(); unlock($("#
 $("#lock").addEventListener("click", () => { store.del("boso_pass"); location.hash = ""; location.reload(); });
 
 // ---------- 文章の整え ----------
-// LINEがまだ無いあいだは、LINEへの案内の行をはずして表示・コピーする
-const CTA = /プロフ.{0,4}LINE|LINEで「|LINEで『|LINEを追加/;
+// LINE公式アカウントは無いので、昔の「プロフのLINEで合言葉」の案内はいつもはずす。
+// オープンチャットへの案内は、スイッチがオフのときだけはずす
+const OLD = /プロフ.{0,4}LINE|LINEで「|LINEで『|LINEを追加/;
+const OC = /オープンチャット/;
 const AFTER = /^(そのまま届きます。|キットが届きます。|『.+』が届きます。)$/;
 function tidy(s) {
   // 【要確認】の行と、DM・コメントへの誘導（アカウント停止の原因になりやすい）は、いつもはずす
   let lines = String(s).split("\n").filter(l => !l.includes("【要確認】") && !/DMで|DMください|コメントで「|返信で「|次回|次の投稿で|お楽しみに|後ほど|のちほど/.test(l));
-  if (!store.get("boso_line_on", false)) {
+  const on = store.get("boso_oc_on", true), cut = l => OLD.test(l) || (!on && OC.test(l));
+  if (lines.some(cut)) {
     const out = [];
     for (let i = 0; i < lines.length; i++) {
-      if (CTA.test(lines[i])) { if (AFTER.test((lines[i + 1] || "").trim())) i++; continue; }
+      if (cut(lines[i])) { if (AFTER.test((lines[i + 1] || "").trim())) i++; continue; }
       out.push(lines[i]);
     }
     // 案内をはずすと「▼参加はこちら」のような指さしの行が残るので、その行もはずす
@@ -77,7 +80,7 @@ const intent = text => "https://www.threads.com/intent/post?text=" + encodeURICo
 // ---------- 画面 ----------
 const VIEWS = [["today", "◉", "今日の予約"], ["otehon", "✎", "お手本を渡す"], ["nums", "▲", "数字"], ["more", "⚙", "設定"]];
 let view = "today", sel = null, done = {}, tasks = {};
-const kindName = p => p.kind === "list" ? "LINE登録向け" : "フォロワー増加向け";
+const kindName = p => p.kind === "list" ? "オープンチャット向け" : "フォロワー増加向け";
 const nextTodo = after => { const ps = D.posts, i = ps.findIndex(p => p.no === after); return [...ps.slice(i + 1), ...ps.slice(0, i + 1)].find(p => !done[p.no])?.no ?? null; };
 const hm = d => d.toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
 
@@ -246,9 +249,9 @@ function more() {
   <div class="pagehead"><h1>設定</h1></div>
   <div class="grid2">
     <div class="stack">
-      <section class="box"><h2>LINEへの案内</h2>
-        <div class="setting"><span>投稿にLINEへの案内を入れる<br><span class="small">LINE公式アカウントができたらオンにしてください。オフのあいだは、案内の行をはずして表示・コピーします。</span></span>
-        <label class="switch"><input type="checkbox" id="lineOn" aria-label="投稿にLINEへの案内を入れる" ${store.get("boso_line_on", false) ? "checked" : ""}><span></span></label></div></section>
+      <section class="box"><h2>オープンチャットへの案内</h2>
+        <div class="setting"><span>投稿にオープンチャットへの案内を入れる<br><span class="small">ふだんはオンのままにします。オフにすると、案内の行をはずして表示・コピーします。</span></span>
+        <label class="switch"><input type="checkbox" id="lineOn" aria-label="投稿にオープンチャットへの案内を入れる" ${store.get("boso_oc_on", true) ? "checked" : ""}><span></span></label></div></section>
       <section class="box"><h2>つながっているもの</h2><div class="status">
         ${st(s.ai, "AI（下書き作り）", "今日は使えませんでした")}${st(s.threads, "Threadsの数字", "まだ（はじめに.md の②）")}${st(s.line, "LINEの登録人数", "まだ（はじめに.md の③）")}</div></section>
       <section class="box"><h2>キーボードでも操作できます</h2><ul class="clean small">
@@ -308,7 +311,7 @@ function wire() {
   $$("[data-task]").forEach(c => c.addEventListener("change", () => { tasks[c.dataset.task] = c.checked; store.set("boso_tasks_" + D.date, tasks); draw(); }));
   $$("[data-sel]").forEach(b => b.addEventListener("click", () => { sel = +b.dataset.sel; draw(); $(`[data-sel="${sel}"]`)?.focus(); }));
   $("#ohForm")?.addEventListener("submit", sendOtehon);
-  $("#lineOn")?.addEventListener("change", e => { store.set("boso_line_on", e.target.checked); toast(e.target.checked ? "LINEへの案内を入れます" : "LINEへの案内をはずします"); });
+  $("#lineOn")?.addEventListener("change", e => { store.set("boso_oc_on", e.target.checked); toast(e.target.checked ? "オープンチャットへの案内を入れます" : "オープンチャットへの案内をはずします"); });
 }
 function keys(e) {
   if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA|SELECT/.test(document.activeElement?.tagName) || view !== "today" || sel == null) return;
