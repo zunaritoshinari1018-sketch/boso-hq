@@ -111,7 +111,7 @@ const meter = (label, v, goal) => `<div class="meter"><div class="row1"><span>${
 
 // 予約1本ぶん：上に時刻と「使う順のボタン」、下に本文
 function postCard(p) {
-  const text = parts(p).join("\n\n"), n = len(text), on = !!done[p.no];
+  const ps = parts(p), tree = ps.length > 1, on = !!done[p.no];
   return `<article class="post ${on ? "done" : ""}">
     <div class="when"><b class="bigtime">${esc(p.time || "")}</b><span>に予約</span><span class="k ${p.kind === "list" ? "ls" : ""}">${kindName(p)}</span>${p.img ? `<span class="k ls">画像つき</span>` : ""}<span class="st ${on ? "ok" : ""}">${on ? "✓ 予約済み" : `${p.no} / ${D.posts.length}本目`}</span></div>
     <div class="steps">
@@ -119,16 +119,17 @@ function postCard(p) {
       <button type="button" class="donebtn ${on ? "on" : ""}" data-done="${p.no}"><span class="no">2</span>${on ? "予約済み（取り消す）" : "予約した → 次へ"}</button>
     </div>
     <ol class="howto">
-      <li>「Threadsで開く」で本文が入った投稿画面が開きます（本文はコピーもされるので、入っていなければ貼り付け）</li>
+      <li>「Threadsで開く」で${tree ? "ツリーの1つ目" : "本文"}が入った投稿画面が開きます（コピーもされるので、入っていなければ貼り付け）</li>
+      ${tree ? `<li>「スレッドに追加」を押して、下の2つ目${ps.length > 2 ? `〜${ps.length}つ目` : ""}を順番に貼る（それぞれの「コピー」ボタンを使う）</li>` : ""}
       <li>右上の「…」→「日時を指定」で <b>${esc(p.time || "")}</b> を選び、「予約」を押す</li>
       ${p.img ? `<li><b>着金画像を付ける：</b>投稿画面の画像ボタンから、Macの「06_画像/着金」フォルダの1〜4の画像を4枚まとめて選ぶ（予備フォルダの画像は使わない）</li>` : ""}
       ${p.tag ? `<li>投稿画面の「トピックを追加」に「${esc(p.tag)}」を入れると、検索で見つかりやすくなります<button type="button" class="mini" data-tag="${p.no}">トピックをコピー</button></li>` : ""}
     </ol>
     ${(p.flags || []).map(x => `<p class="note">⚠ ${esc(x)}</p>`).join("")}
-    <div class="part">
-      <span class="lab">本文・${n}字${n > 500 ? "（500字をこえています）" : ""}<button type="button" class="mini" data-copy="${p.no}">本文をコピー</button></span>
-      <p class="text">${esc(text)}</p>
-    </div>
+    ${ps.map((t, i) => `<div class="part">
+      <span class="lab">${tree ? `ツリーの${i + 1}つ目` : "本文"}・${len(t)}字${len(t) > 500 ? "（500字をこえています）" : ""}<button type="button" class="mini" data-copy="${p.no}:${i}">${tree ? `${i + 1}つ目をコピー` : "本文をコピー"}</button></span>
+      <p class="text">${esc(t)}</p>
+    </div>`).join("")}
     <p class="small" style="margin:0">${p.type && /お手本/.test(p.type) ? `まねた形：${esc(p.type.replace(/^(渡した)?お手本 ?/, ""))}　` : ""}${p.why && !/DM/.test(p.why) ? `ねらい：${esc(p.why)}` : ""}</p>
   </article>`;
 }
@@ -272,9 +273,10 @@ function more() {
 }
 
 // ---------- 操作 ----------
-const bodyOf = no => parts(D.posts.find(p => p.no === no)).join("\n\n");
-async function doCopy(no, btn) {
-  await copy(bodyOf(no)); toast("本文をコピーしました");
+const bodyOf = (no, i = 0) => parts(D.posts.find(p => p.no === no))[i] || "";
+async function doCopy(key, btn) {
+  const [no, i] = String(key).split(":").map(Number), tree = parts(D.posts.find(p => p.no === no)).length > 1;
+  await copy(bodyOf(no, i || 0)); toast(tree ? `ツリーの${(i || 0) + 1}つ目をコピーしました` : "本文をコピーしました");
   if (btn) { const t = btn.innerHTML; btn.textContent = "✓ コピーしました"; setTimeout(() => { btn.innerHTML = t; }, 1500); }
 }
 async function doTag(no) { const p = D.posts.find(x => x.no === no); if (!p?.tag) return; await copy(p.tag); toast(`トピック「${p.tag}」をコピーしました`); }
@@ -304,7 +306,7 @@ function sendOtehon(e) {
   toast("GitHubを開きました。「Commit changes」を2回押せば渡せます");
 }
 function wire() {
-  $$("[data-copy]").forEach(b => b.addEventListener("click", () => doCopy(+b.dataset.copy, b)));
+  $$("[data-copy]").forEach(b => b.addEventListener("click", () => doCopy(b.dataset.copy, b)));
   $$("[data-tag]").forEach(b => b.addEventListener("click", () => doTag(+b.dataset.tag)));
   $$("[data-open]").forEach(b => b.addEventListener("click", () => doOpen(+b.dataset.open)));
   $$("[data-done]").forEach(b => b.addEventListener("click", () => doDone(+b.dataset.done)));
