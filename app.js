@@ -201,6 +201,7 @@ function otehon() {
     <section class="box"><h2>いま使っているお手本 ${oh.length}本<span class="n">いいねが多い順</span></h2>
       ${oh.length ? `<ul class="clean ohlist">${[...oh].sort((a, b) => (b.mine - a.mine) || (b.likes - a.likes)).map(o => `<li><span class="k ${o.mine ? "ls" : ""}">${o.mine ? "あなたが渡した" : "リサーチ"}</span> ${esc(o.who || "")}${o.likes ? `・いいね${fmt(o.likes)}` : ""}<br><span class="small">${esc(o.head)}…</span></li>`).join("")}</ul>` : `<p class="small">まだありません。</p>`}
       <p class="small" style="margin:10px 0 0">あなたが渡したお手本は、25本のうち3本に2本の割合で優先して使います。同じ形は1日2回までにしています（同じ形ばかりだとコピペに見えるため）。</p>
+      ${(d.hot || []).length ? `<details class="more" style="margin-top:10px"><summary>今週のAIの話題（投稿に入れている言葉）</summary>${d.hot.map(h => `<p class="small" style="margin:6px 0 0"><b>${esc(h.word)}</b>：${esc(h.fact)}<br><span style="opacity:.7">${esc((h.src || []).join("・"))} が報じたもの</span></p>`).join("")}</details>` : ""}
       ${(d.seo || []).length ? `<details class="more" style="margin-top:10px"><summary>今日、投稿に入れている検索の言葉</summary><p class="small" style="margin:6px 0 0">${d.seo.map(esc).join("／")}</p></details>` : ""}
     </section>
   </div>`;
